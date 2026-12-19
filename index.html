@@ -29,6 +29,10 @@ body{
 }
 #gl{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
 .gl .deco{display:none}
+.wish{position:fixed;z-index:4;max-width:min(78vw,320px);padding:8px 14px;border-radius:22px;background:rgba(255,227,238,.13);border:1px solid rgba(255,255,255,.28);color:var(--c);font:700 var(--fs)/1.4 var(--body);text-align:center;text-shadow:0 0 12px var(--c);backdrop-filter:blur(3px);pointer-events:none;will-change:transform,opacity;animation:wishUp var(--d) linear forwards}
+@keyframes wishUp{0%{transform:translate(0,0);opacity:0}8%{opacity:1}85%{opacity:1}100%{transform:translate(var(--sx),var(--dy));opacity:0}}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);transform:translateX(-50%);z-index:9;max-width:min(92vw,440px);background:var(--milk);color:var(--ink);border:3px solid var(--ink);border-radius:24px;box-shadow:5px 5px 0 var(--pink);padding:14px 18px;font:700 17px/1.45 var(--body);text-align:center;animation:toastIn .35s cubic-bezier(.3,1.5,.5,1)}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,20px) scale(.9)}}
 .music{position:fixed;right:10px;top:calc(env(safe-area-inset-top,0px) + 36px);z-index:8;width:44px;height:44px;border-radius:50%;border:3px solid var(--ink);background:var(--butter);font-size:20px;line-height:1;cursor:pointer;box-shadow:0 4px 0 var(--ink);touch-action:manipulation}
 .music:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
 .music:focus-visible{outline:4px solid var(--pink);outline-offset:3px}
@@ -267,6 +271,52 @@ addEventListener("pointerdown", e => { burst(e.clientX, e.clientY); if (Math.ran
   const star = new T.Mesh(new T.ExtrudeGeometry(ss, { depth: .15, bevelEnabled: true, bevelSize: .06, bevelThickness: .06, bevelSegments: 3 }), std(0xffe27a, { emissive: new T.Color(0xffc93c), emissiveIntensity: 1, roughness: .3 }));
   star.geometry.center(); star.position.y = 5.75; tree.add(star);
   const sg2 = glow("#ffd84d", 3.2); sg2.position.y = 5.75; tree.add(sg2);
+  /* --- nâng cấp cây thông --- */
+  const gold = std(0xffd25e, { metalness: .85, roughness: .25, emissive: new T.Color(0xaa6a00), emissiveIntensity: .35 });
+  const snowM = std(0xffffff, { roughness: .9 });
+  for (let i = 0; i < 4; i++){
+    const r = 2.3 - i * .5, base = .05 + i * 1.15;
+    const sk = new T.Mesh(new T.TorusGeometry(r * .97, .11, 10, 56), snowM); sk.rotation.x = 1.5708; sk.position.y = base + .06; tree.add(sk);
+    for (let k = 0; k < 16; k++){
+      const a = rnd(0, 6.283), f = rnd(.1, .8), rr = r * (1 - f) + .02, b = new T.Mesh(new T.SphereGeometry(rnd(.06, .13), 8, 6), snowM);
+      b.position.set(Math.cos(a) * rr, base + f * 1.9, Math.sin(a) * rr); tree.add(b);
+    }
+  }
+  [0, 3.14].forEach(ph => {
+    const p = [];
+    for (let j = 0; j <= 200; j++){ const f = j / 200, a = f * 31.4 + ph, r = (2.3 * (1 - f) + .2) * .9 + .05; p.push(new T.Vector3(Math.cos(a) * r, .3 + f * 4.8, Math.sin(a) * r)); }
+    tree.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(p), 320, .045, 6, false), gold));
+  });
+  for (let k = 0; k < 26; k++){
+    const i = k % 4, r = 2.3 - i * .5, base = .05 + i * 1.15, f = rnd(.12, .62), a = rnd(0, 6.283), col = PAL[k % 4], rr = r * (1 - f) + .1;
+    const o = new T.Mesh(new T.SphereGeometry(rnd(.17, .26), 24, 18), std(new T.Color(col), { metalness: .7, roughness: .12, emissive: new T.Color(col), emissiveIntensity: .3 }));
+    o.position.set(Math.cos(a) * rr, base + f * 1.9, Math.sin(a) * rr); tree.add(o);
+    const g = glow(col, .9); g.position.copy(o.position); g.userData.i = 200 + k; tree.add(g); lights.push(g);
+  }
+  for (let i = 0; i < 96; i++){
+    const f = i / 96, a = -f * 47, r = (2.3 * (1 - f) + .2) * .88, s = glow(PAL[(i + 2) % 5], .36);
+    s.position.set(Math.cos(a) * r, f * 5 + .15, Math.sin(a) * r); s.userData.i = 70 + i; tree.add(s); lights.push(s);
+  }
+  const cc = document.createElement("canvas"); cc.width = 64; cc.height = 8; const cx = cc.getContext("2d");
+  cx.fillStyle = "#fff"; cx.fillRect(0, 0, 64, 8); cx.fillStyle = "#ff3d77"; for (let k = 0; k < 4; k++) cx.fillRect(k * 16, 0, 8, 8);
+  const ct = new T.CanvasTexture(cc); ct.wrapS = ct.wrapT = T.RepeatWrapping; ct.repeat.set(10, 1);
+  const cane = new T.CatmullRomCurve3([[0,0,0],[0,.4,0],[0,.62,0],[.1,.76,0],[.24,.74,0],[.28,.6,0]].map(v => new T.Vector3(v[0], v[1], v[2])));
+  for (let k = 0; k < 9; k++){
+    const i = k % 3, r = 2.3 - i * .5, base = .05 + i * 1.15, f = rnd(.2, .5), a = k / 9 * 6.283 + .3, rr = r * (1 - f) + .12;
+    const m = new T.Mesh(new T.TubeGeometry(cane, 30, .045, 8, false), new T.MeshStandardMaterial({ map: ct, roughness: .35 }));
+    m.scale.setScalar(.9); m.position.set(Math.cos(a) * rr, base + f * 1.9 - .5, Math.sin(a) * rr); m.rotation.y = -a + 1.5708; tree.add(m);
+  }
+  const fc = document.createElement("canvas"); fc.width = fc.height = 128; const fx = fc.getContext("2d"); fx.translate(64, 64);
+  for (let k = 0; k < 4; k++){
+    fx.rotate(k ? .7854 : 0); const g = fx.createLinearGradient(-64, 0, 64, 0);
+    g.addColorStop(0, "rgba(255,230,140,0)"); g.addColorStop(.5, "rgba(255,255,255,.95)"); g.addColorStop(1, "rgba(255,230,140,0)"); fx.fillStyle = g; fx.fillRect(-64, -1.6, 128, 3.2);
+  }
+  const flare = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(fc), blending: T.AdditiveBlending, depthWrite: false, transparent: true }));
+  flare.scale.set(8, 8, 1); flare.position.y = 5.75; tree.add(flare);
+  const DN = 320, dp = new Float32Array(DN * 3), dv = new Float32Array(DN);
+  for (let i = 0; i < DN; i++){ const a = rnd(0, 6.283), r = rnd(.3, 3.4); dp[i * 3] = Math.cos(a) * r; dp[i * 3 + 1] = rnd(0, 7); dp[i * 3 + 2] = Math.sin(a) * r; dv[i] = rnd(.2, .7); }
+  const dg = new T.BufferGeometry(); dg.setAttribute("position", new T.BufferAttribute(dp, 3));
+  world.add(new T.Points(dg, new T.PointsMaterial({ size: .16, color: 0xffe9a0, map: glow("#ffe9a0", 1).material.map, transparent: true, depthWrite: false, blending: T.AdditiveBlending })));
   const ground = new T.Mesh(new T.CircleGeometry(8, 64), std(0xfff0f6, { roughness: 1 })); ground.rotation.x = -1.5708; world.add(ground);
   const GC = [0xff93bd, 0xa8f0d8, 0xcdb8ff, 0xffd84d, 0xff6fa5, 0x8fe3c4, 0xffffff];
   for (let i = 0; i < 7; i++){
@@ -330,7 +380,7 @@ addEventListener("pointerdown", e => { burst(e.clientX, e.clientY); if (Math.ran
   const waves = [];
   function wave(c){
     const m = new T.Mesh(new T.RingGeometry(.92, 1, 64), new T.MeshBasicMaterial({ color: c, transparent: true, opacity: .9, side: T.DoubleSide, depthWrite: false }));
-    m.rotation.x = -1.5708; m.position.set(world.position.x, .06, world.position.z); m.userData.a = 0; sc.add(m); waves.push(m);
+    m.rotation.x = -1.5708; m.position.set(world.position.x, world.position.y + .06, world.position.z); m.userData.a = 0; sc.add(m); waves.push(m);
   }
   const hud = document.createElement("div"); hud.className = "hud"; hud.setAttribute("aria-hidden", "true"); document.body.appendChild(hud);
   let love = 0, fps = 60, hudT = 1, inf = false;
@@ -345,7 +395,7 @@ addEventListener("pointerdown", e => { burst(e.clientX, e.clientY); if (Math.ran
   function resize(){
     const w = innerWidth, h = innerHeight, wide = w / h > 1.15;
     rd.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
-    world.position.set(wide ? -4.2 : 0, wide ? 0 : .4, wide ? 0 : -4); world.scale.setScalar(wide ? 1 : .75);
+    world.position.set(wide ? -5.2 : 0, wide ? -2.8 : -2.6, wide ? 0 : -1); world.scale.setScalar(wide ? 1.55 : 1.2);
   }
   resize(); addEventListener("resize", resize);
   function loop(){
@@ -359,7 +409,7 @@ addEventListener("pointerdown", e => { burst(e.clientX, e.clientY); if (Math.ran
     for (const r of rib) r.hd.position.copy(r.pts[((t * 40 + r.o) | 0) % 240]);
     for (let i = waves.length - 1; i >= 0; i--){
       const w = waves[i]; w.userData.a += dt; const k = w.userData.a / 1.4;
-      w.scale.setScalar(.5 + k * 16); w.material.opacity = Math.max(0, .9 * (1 - k));
+      w.scale.setScalar((.5 + k * 16) * world.scale.x); w.material.opacity = Math.max(0, .9 * (1 - k));
       if (k >= 1){ sc.remove(w); w.geometry.dispose(); w.material.dispose(); waves.splice(i, 1); }
     }
     fps += (1 / Math.max(dt, .001) - fps) * .05; love = Math.min(100, love + dt * 33); hudT += dt;
@@ -367,13 +417,14 @@ addEventListener("pointerdown", e => { burst(e.clientX, e.clientY); if (Math.ran
       hudT = 0; const n = Math.round(love / 10);
       hud.textContent = "XMAS.OS v2026 \u2744\nLOVE [" + "\u25AE".repeat(n) + "\u25AF".repeat(10 - n) + "] " + (inf ? "\u221E%" : Math.round(love) + "%") + "\nPARTICLES " + (P.length + N + SN) + "\nFPS " + Math.round(fps);
     }
-    tree.scale.setScalar(1 + pulse * .05);
+    tree.scale.set(1 + pulse * .05, 1.25 + pulse * .06, 1 + pulse * .05);
     for (const s of lights){ const k = .5 + .5 * Math.sin(t * 3 + s.userData.i * 1.7); s.material.opacity = .45 + .55 * k; s.scale.setScalar(s.userData.s * (.8 + .5 * k + pulse * .8)); }
-    star.rotation.y = t * 1.2; sg2.scale.setScalar(3.2 * (1 + .12 * Math.sin(t * 2.4) + pulse * .4));
+    star.rotation.y = t * 1.2; flare.material.rotation = t * .4;
+    for (let i = 0; i < DN; i++){ dp[i * 3 + 1] += dv[i] * dt; if (dp[i * 3 + 1] > 7) dp[i * 3 + 1] = 0; } dg.attributes.position.needsUpdate = true; sg2.scale.setScalar(3.2 * (1 + .12 * Math.sin(t * 2.4) + pulse * .4));
     for (const h of hearts){ h.position.y = h.userData.y + Math.sin(t * 1.2 + h.userData.p) * .35; h.rotation.y = t * .8 + h.userData.p; }
     if (!calm){ for (let i = 0; i < N; i++){ sp[i * 3 + 1] -= sv[i] * dt; sp[i * 3] += Math.sin(t + i) * .004; if (sp[i * 3 + 1] < 0) sp[i * 3 + 1] = 16; } sgm.attributes.position.needsUpdate = true; }
     pl1.intensity = 2 + pulse * 5; pl2.intensity = 1.6 + pulse * 4;
-    cam.position.x += (px * 1.4 - cam.position.x) * .05; cam.position.y += (4.4 - py * .9 - cam.position.y) * .05; cam.position.z = 12.5;
+    cam.position.x += (px * 1.4 - cam.position.x) * .05; cam.position.y += (4.4 - py * .9 - cam.position.y) * .05; cam.position.z = 14.5;
     cam.lookAt(0, 2.7, 0); rd.render(sc, cam); requestAnimationFrame(loop);
   }
   loop();
@@ -416,12 +467,50 @@ addEventListener("pointerdown", e => { burst(e.clientX, e.clientY); if (Math.ran
   });
 })();
 
+/* ---------- Hàng nghìn lời chúc ---------- */
+(function(){
+  const A = ["Giáng sinh này", "Đêm Noel nay", "Mỗi sớm thức dậy", "Dưới ánh đèn lung linh", "Giữa trời tuyết trắng", "Trong tiếng chuông ngân", "Bên cây thông lấp lánh", "Suốt cả mùa đông", "Mỗi khi gió lạnh về", "Cả năm 2027", "Từng phút giây", "Mỗi ngày", "Khi pháo hoa nổ tung", "Giữa phố phường rực rỡ", "Qua mọi mùa Noel", "Dưới bầu trời đầy sao"];
+  const B = ["chúc em luôn rạng rỡ", "mong em thật nhiều niềm vui", "anh chúc em mãi bình an", "chúc em ngủ ngon và mơ đẹp", "mong em ăn ngon không lo béo", "chúc em xinh hơn mỗi ngày", "mong mọi điều em ước thành thật", "chúc em cười thật nhiều", "mong em luôn được yêu thương", "chúc em học giỏi, làm tốt", "mong em không bao giờ phải khóc", "chúc em nhiều may mắn", "mong em khỏe mạnh như tuần lộc", "chúc em ngọt ngào như kẹo gậy", "mong em luôn ấm áp", "chúc em tỏa sáng như ngôi sao"];
+  const C = ["Vì anh thương em nhiều lắm 💖", "Có anh ở bên nè 🧸", "Và anh sẽ luôn nắm tay em 🤝", "Nhớ ăn kem với anh nhé 🍦", "Nhớ đi chơi với anh nha 🎄", "Được chưa, bạn nhỏ của anh? 🥰", "Anh hứa đó 🤞", "Yêu em hơn cả pháo hoa 🎆", "Đừng quên mặc ấm nha 🧣", "Mãi là cô gái của anh 💕", "Nhận quà của anh nhé 🎁", "Cười lên cho anh xem nè 😚", "Ông già Noel cũng ghen tị 🎅", "Ngoan nha, anh thương ✨", "Cùng anh đón thêm nhiều Noel nữa 🌟", "Nhiều tim bay quanh em 💗"];
+  const total = A.length * B.length * C.length, COL = ["#a8f0d8", "#fff0a6", "#cdb8ff", "#ffc2dd", "#ffffff"];
+  const pick = a => a[Math.random() * a.length | 0], make = () => pick(A) + ", " + pick(B) + ". " + pick(C);
+  let n = 0, live = [], timer = null;
+  const box = document.createElement("div"); box.className = "hud"; box.style.top = "calc(env(safe-area-inset-top,0px) + 124px)"; box.setAttribute("aria-hidden", "true"); document.body.appendChild(box);
+  const count = () => { box.textContent = "LỜI CHÚC " + n + " / " + total; };
+  count();
+  function spawn(x, y){
+    const e = document.createElement("div"); e.className = "wish"; e.textContent = make(); e.setAttribute("aria-hidden", "true");
+    e.style.setProperty("--c", pick(COL)); e.style.setProperty("--fs", rnd(13, 18) + "px"); document.body.appendChild(e);
+    const w = e.offsetWidth, top = y == null ? innerHeight + 20 : y, mx = Math.max(8, innerWidth - w - 8);
+    e.style.left = Math.max(8, Math.min(mx, x == null ? rnd(8, mx) : x - w / 2)) + "px"; e.style.top = top + "px";
+    e.style.setProperty("--dy", -(top + 140) + "px"); e.style.setProperty("--sx", rnd(-50, 50) + "px"); e.style.setProperty("--d", rnd(9, 15) + "s");
+    e.addEventListener("animationend", () => { e.remove(); live = live.filter(v => v !== e); });
+    live.push(e); if (live.length > 26) live.shift().remove();
+    n++; count();
+  }
+  window.__wish = (k, ms) => {
+    for (let i = 0; i < k; i++) setTimeout(() => spawn(), i * 100);
+    clearInterval(timer); timer = setInterval(() => { if (!document.hidden) spawn(); }, calm ? 3000 : ms);
+  };
+  addEventListener("pointerdown", e => { if (e.target.closest && e.target.closest("button")) return; if (Math.random() < .6) spawn(e.clientX, e.clientY); });
+  const wb = document.createElement("button"); wb.className = "music"; wb.type = "button"; wb.textContent = "💌"; wb.setAttribute("aria-label", "Bốc một lời chúc");
+  wb.style.top = "calc(env(safe-area-inset-top,0px) + 90px)"; document.body.appendChild(wb);
+  let tt = null;
+  wb.addEventListener("click", e => {
+    e.stopPropagation();
+    document.querySelectorAll(".toast").forEach(x => x.remove());
+    const t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); t.textContent = make(); document.body.appendChild(t);
+    clearTimeout(tt); tt = setTimeout(() => t.remove(), 7000); n++; count();
+    burst(rnd(W * .2, W * .8), rnd(H * .15, H * .5)); launch();
+  });
+})();
+
 /* ---------- Flow ---------- */
 function show(id){ for (const s of document.querySelectorAll(".stage")) s.classList.toggle("on", s.id === id); }
 let opened = false;
 function openGift(){
   if (opened) return; opened = true;
-  $("mascot").classList.add("opened"); if (window.__yay) window.__yay(false);
+  $("mascot").classList.add("opened"); if (window.__yay) window.__yay(false); if (window.__wish) window.__wish(8, 1100);
   const r = $("mascot").getBoundingClientRect();
   burst(r.left + r.width / 2, r.top + r.height * .3);
   for (let i = 0; i < 6; i++) setTimeout(launch, i * 160);
@@ -465,7 +554,7 @@ no.addEventListener("click", e => { if (surrendered) doYes(); else dodge(e); });
 yes.addEventListener("click", doYes);
 
 function doYes(){
-  show("s3"); no.remove(); if (window.__yay) window.__yay(true);
+  show("s3"); no.remove(); if (window.__yay) window.__yay(true); if (window.__wish) window.__wish(60, 600);
   finale(); auto(450);
   rain(["💖", "🎆", "🎀", "🌸", "⭐", "🍓", "🎄", "✨", "🧸"], 46, 6);
 }
